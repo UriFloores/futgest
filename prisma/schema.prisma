@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. Escuelas / Academias (Multi-Tenant)
+model Academia {
+  id          Int          @id @default(autoincrement())
+  nombre      String
+  slug        String       @unique
+  ciudad      String?
+  telefono    String?
+  logoUrl     String?
+  plan        String       @default("BASICO") // BASICO, PRO
+  activa      Boolean      @default(true)
+  creadoEn    DateTime     @default(now())
+
+  usuarios    Usuario[]
+  categorias  Categoria[]
+  jugadores   Jugador[]
+  asistencias Asistencia[]
+  pagos       Pago[]
+}
+
+// 2. Usuarios del sistema (Admin de academia, Entrenador, etc.)
+model Usuario {
+  id          Int       @id @default(autoincrement())
+  nombre      String
+  email       String    @unique
+  password    String
+  rol         String    @default("DIRECTOR") // SUPERADMIN, DIRECTOR, ENTRENADOR
+  activo      Boolean   @default(true)
+  creadoEn    DateTime  @default(now())
+
+  academiaId  Int?
+  academia    Academia? @relation(fields: [academiaId], references: [id], onDelete: Cascade)
+}
+
+// 3. Categorías por academia (Sub-8, Sub-10, Sub-12, Femenil, etc.)
+model Categoria {
+  id           Int       @id @default(autoincrement())
+  nombre       String
+  horario      String?
+  costoMensual Decimal   @default(0.00) @db.Decimal(10, 2)
+
+  academiaId   Int
+  academia     Academia  @relation(fields: [academiaId], references: [id], onDelete: Cascade)
+
+  jugadores    Jugador[]
+}
+
+// 4. Jugadores inscritos
+model Jugador {
+  id              Int          @id @default(autoincrement())
+  nombre          String
+  apellidos       String
+  fechaNacimiento DateTime
+  posicion        String?
+  numeroCamiseta  Int?
+  tutorNombre     String
+  tutorTelefono   String
+  alergiasMedicas String?
+  estatus         String       @default("ACTIVO") // ACTIVO, INACTIVO, LESIONADO
+  creadoEn        DateTime     @default(now())
+
+  academiaId      Int
+  academia        Academia     @relation(fields: [academiaId], references: [id], onDelete: Cascade)
+
+  categoriaId     Int?
+  categoria       Categoria?   @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+
+  asistencias     Asistencia[]
+  pagos           Pago[]
+}
+
+// 5. Pase de lista / Asistencias
+model Asistencia {
+  id          Int      @id @default(autoincrement())
+  fecha       DateTime @db.Date
+  estado      String   @default("PRESENTE") // PRESENTE, FALTA, RETARDO, JUSTIFICADO
+  observacion String?
+
+  academiaId  Int
+  academia    Academia @relation(fields: [academiaId], references: [id], onDelete: Cascade)
+
+  jugadorId   Int
+  jugador     Jugador  @relation(fields: [jugadorId], references: [id], onDelete: Cascade)
+
+  @@unique([jugadorId, fecha])
+}
+
+// 6. Control de pagos y mensualidades
+model Pago {
+  id          Int       @id @default(autoincrement())
+  concepto    String    // Ej. "Mensualidad Diciembre 2026", "Inscripción", "Uniforme"
+  monto       Decimal   @db.Decimal(10, 2)
+  estado      String    @default("PENDIENTE") // PAGADO, PENDIENTE, VENCIDO
+  metodoPago  String?   // EFECTIVO, TRANSFERENCIA, TARJETA
+  fechaPago   DateTime?
+  creadoEn    DateTime  @default(now())
+
+  academiaId  Int
+  academia    Academia  @relation(fields: [academiaId], references: [id], onDelete: Cascade)
+
+  jugadorId   Int
+  jugador     Jugador   @relation(fields: [jugadorId], references: [id], onDelete: Cascade)
+}
