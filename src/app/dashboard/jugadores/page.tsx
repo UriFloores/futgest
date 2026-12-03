@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import prisma from "../../../lib/prisma";
 import { crearJugador, eliminarJugador } from "./actions";
 import { UserPlus, Phone, ShieldAlert, Trash2, Users } from "lucide-react";
+import BotonEditarJugador from "./BotonEditarJugador";
 
 async function FormularioRegistroJugador() {
   const categorias = await prisma.categoria.findMany({
@@ -151,12 +152,16 @@ async function FormularioRegistroJugador() {
 }
 
 async function TablaJugadores() {
-  const jugadores = await prisma.jugador.findMany({
-    include: {
-      categoria: true,
-    },
-    orderBy: { creadoEn: "desc" },
-  });
+  const [jugadores, categorias] = await Promise.all([
+    prisma.jugador.findMany({
+      include: { categoria: true },
+      orderBy: { creadoEn: "desc" },
+    }),
+    prisma.categoria.findMany({
+      select: { id: true, nombre: true },
+      orderBy: { nombre: "asc" },
+    }),
+  ]);
 
   if (jugadores.length === 0) {
     return (
@@ -255,22 +260,53 @@ async function TablaJugadores() {
                 </td>
 
                 <td className="py-3.5 px-4">
-                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
-                    Activo
+                  <span
+                    className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
+                      jugador.estatus === "ACTIVO"
+                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                        : jugador.estatus === "LESIONADO"
+                        ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
+                        : "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/30"
+                    }`}
+                  >
+                    {jugador.estatus === "ACTIVO"
+                      ? "Activo"
+                      : jugador.estatus === "LESIONADO"
+                      ? "Lesionado"
+                      : "Inactivo"}
                   </span>
                 </td>
 
                 <td className="py-3.5 px-4 text-right">
-                  <form action={eliminarJugador} className="inline">
-                    <input type="hidden" name="id" value={jugador.id} />
-                    <button
-                      type="submit"
-                      title="Dar de baja jugador"
-                      className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </form>
+                  <div className="inline-flex items-center gap-1">
+                    <BotonEditarJugador
+                      jugador={{
+                        id: jugador.id,
+                        nombre: jugador.nombre,
+                        apellidos: jugador.apellidos,
+                        fechaNacimiento: jugador.fechaNacimiento.toISOString().split("T")[0],
+                        posicion: jugador.posicion,
+                        numeroCamiseta: jugador.numeroCamiseta,
+                        tutorNombre: jugador.tutorNombre,
+                        tutorTelefono: jugador.tutorTelefono,
+                        alergiasMedicas: jugador.alergiasMedicas,
+                        estatus: jugador.estatus,
+                        categoriaId: jugador.categoriaId,
+                      }}
+                      categorias={categorias}
+                    />
+
+                    <form action={eliminarJugador} className="inline">
+                      <input type="hidden" name="id" value={jugador.id} />
+                      <button
+                        type="submit"
+                        title="Dar de baja jugador"
+                        className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </form>
+                  </div>
                 </td>
               </tr>
             ))}
