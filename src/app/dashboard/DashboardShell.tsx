@@ -103,7 +103,7 @@ export default function DashboardShell({
                 <span className="text-xl font-black tracking-wider text-white block leading-none">
                   FUT<span className="text-emerald-400">GEST</span>
                 </span>
-                <span className="text-[11px] text-slate-400 truncate block max-w-[140px] mt-1">
+                <span className="text-[11px] text-slate-400 truncate block max-w-35 mt-1">
                   {sesion.academiaNombre}
                 </span>
               </div>

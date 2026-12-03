@@ -282,7 +282,7 @@ export default function LoginPage() {
       {/* Columna Derecha: Showcase Deportivo / Cancha */}
       <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative overflow-hidden bg-[#0B192C] p-12 flex-col justify-between text-white">
         {/* Patrón sutil de cancha + brillo esmeralda */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(16,185,129,0.22),_transparent_55%)]" />
+        <div className="absolute inset-0 bg-linear-to-tr from-transparent via-emerald-500/10 to-emerald-500/20" />
         <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full border border-emerald-500/15" />
         <div className="absolute -bottom-12 -left-12 w-72 h-72 rounded-full border border-emerald-500/10" />
 
